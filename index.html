@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>11. Sınıf Tarih Projesi - Gelişmiş</title>
+    <style>
+        :root { --main: #2c3e50; --blue: #3498db; --green: #27ae60; --bg: #f0f2f5; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { background: white; max-width: 1000px; width: 100%; border-radius: 20px; box-shadow: 0 15px 40px rgba(0,0,0,0.15); padding: 30px; }
+        h1 { color: var(--main); text-align: center; border-bottom: 4px solid var(--blue); padding-bottom: 15px; margin-top: 0; }
+        .game-layout { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 30px; margin-top: 20px; }
+        
+        .question-list { height: 500px; overflow-y: auto; background: #fff; padding: 15px; border-radius: 12px; border: 1px solid #dee2e6; }
+        .q-item { padding: 12px; margin-bottom: 10px; background: #f8f9fa; border-radius: 8px; cursor: pointer; border-left: 5px solid #ced4da; transition: all 0.2s; font-size: 15px; }
+        .q-item:hover { background: #e9ecef; transform: translateX(5px); }
+        .q-item.active { border-left-color: var(--blue); background: #e3f2fd; font-weight: bold; }
+        .q-item.solved { border-left-color: var(--green); background: #d4edda; color: #155724; }
+
+        .solve-area { display: flex; flex-direction: column; align-items: center; background: #ffffff; border-radius: 12px; padding: 30px; border: 2px dashed #3498db; }
+        .word-grid { display: flex; gap: 6px; margin-bottom: 25px; flex-wrap: wrap; justify-content: center; min-height: 40px; }
+        .letter-box { width: 38px; height: 38px; border: 2px solid var(--main); background: #fdfdfd; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; border-radius: 6px; }
+        
+        .input-group { display: flex; flex-direction: column; gap: 15px; width: 100%; align-items: center; }
+        input { padding: 12px; border: 2px solid #3498db; border-radius: 8px; font-size: 18px; width: 80%; text-align: center; outline: none; }
+        button { padding: 12px 40px; background: var(--blue); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; transition: 0.3s; }
+        button:hover { background: #2980b9; transform: scale(1.05); }
+
+        #final-msg { display: none; text-align: center; color: var(--green); margin-top: 30px; padding: 20px; background: #d4edda; border-radius: 10px; font-size: 22px; font-weight: bold; }
+        .info-text { font-size: 14px; color: #666; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🏛️ Tarih Bulmaca Portalı</h1>
+    
+    <div class="game-layout">
+        <div class="question-list" id="q-list"></div>
+
+        <div class="solve-area">
+            <h3 id="current-q-text" style="text-align:center; color: var(--main);">Yanda bir soru seçin</h3>
+            <div class="word-grid" id="word-grid"></div>
+            <div class="input-group">
+                <input type="text" id="user-input" placeholder="Cevabı buraya yazın...">
+                <button onclick="checkAnswer()">KONTROL ET</button>
+            </div>
+            <p class="info-text">İpucu: Harf kutucuklarını doldurmak için cevabı yazıp butona basın.</p>
+        </div>
+    </div>
+    <div id="final-msg">🎉 MUHTEŞEM! 20 soruyu da bilerek projeyi tamamladın!</div>
+</div>
+
+<script>
+    const data = [
+        { q: "Modern devletler hukukunun temeli (1648)?", a: "WESTPHALIA" },
+        { q: "En yaşlı ve olgun üyenin tahta geçmesi?", a: "EKBER VE ERŞED" },
+        { q: "Batılılaşmanın ilk dönemi (1718-1730)?", a: "LALE DEVRİ" },
+        { q: "Padişah yetkisini kısıtlayan ilk belge (1808)?", a: "SENED-İ İTTİFAK" },
+        { q: "Yeniçeri Ocağı'nın kaldırılması?", a: "VAKA-İ HAYRİYE" },
+        { q: "Hukukun üstünlüğü fermanı (1839)?", a: "TANZİMAT" },
+        { q: "Osmanlı Devleti'nin ilk anayasası?", a: "KANUN-I ESASİ" },
+        { q: "1815 Viyana Kongresi diplomatik sistemi?", a: "METTERNICH" },
+        { q: "Genel Borçlar İdaresi (Alacaklı devletler)?", a: "DUYUN-U UMUMİYE" },
+        { q: "Halkın yönetime ilk katılımı (Meclis)?", a: "MEŞRUTİYET" },
+        { q: "Gayrimüslim hakları fermanı (1856)?", a: "ISLAHAT" },
+        { q: "III. Selim'in batı tarzı modern ordusu?", a: "NİZAM-I CEDİD" },
+        { q: "Rusya'nın Balkanlardaki Slav birliği politikası?", a: "PANSLAVİZM" },
+        { q: "Sanayi sonrası pazar ve hammadde arayışı?", a: "EMPERYALİZM" },
+        { q: "Modern üniversitenin Osmanlı'daki adı?", a: "DARÜLFÜNUN" },
+        { q: "Osmanlı'nın bastığı ilk kağıt para?", a: "KAİME" },
+        { q: "İlk kez savaş tazminatı ödenen antlaşma?", a: "KÜÇÜK KAYNARCA" },
+        { q: "Osmanlı'yı Avrupa devleti sayan antlaşma?", a: "PARİS" },
+        { q: "18. yy'da imzalanan son kazançlı antlaşma?", a: "BELGRAD" },
+        { q: "İzmir-Aydın arası yapılan ulaşım yeniliği?", a: "DEMİRYOLU" }
+    ];
+
+    let activeIdx = -1;
+    let solvedCount = 0;
+
+    const qListEl = document.getElementById('q-list');
+    const gridEl = document.getElementById('word-grid');
+    const qTextEl = document.getElementById('current-q-text');
+    const inputEl = document.getElementById('user-input');
+
+    function init() {
+        data.forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = 'q-item';
+            div.id = 'q-' + i;
+            div.innerText = (i+1) + ". " + item.q;
+            div.onclick = () => selectQ(i);
+            qListEl.appendChild(div);
+        });
+    }
+
+    function selectQ(i) {
+        activeIdx = i;
+        qTextEl.innerText = data[i].q;
+        inputEl.value = "";
+        inputEl.focus();
+        
+        document.querySelectorAll('.q-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('q-' + i).classList.add('active');
+
+        gridEl.innerHTML = "";
+        // Cevap metnini boşluklara göre bölelim ama kutuları birleşik gösterelim
+        let displayAns = data[i].a.replace(/\s/g, '').replace(/-/g, '');
+        for(let j=0; j < displayAns.length; j++) {
+            const box = document.createElement('div');
+            box.className = 'letter-box';
+            box.id = `box-${j}`;
+            gridEl.appendChild(box);
+        }
+    }
+
+    function trClean(text) {
+        // Türkçe karakterleri karşılaştırma için standartlaştırır
+        return text.toUpperCase()
+            .replace(/İ/g, 'I')
+            .replace(/Ğ/g, 'G')
+            .replace(/Ü/g, 'U')
+            .replace(/Ş/g, 'S')
+            .replace(/Ö/g, 'O')
+            .replace(/Ç/g, 'C')
+            .replace(/[^A-Z]/g, ''); // Sadece harf bırak
+    }
+
+    function checkAnswer() {
+        if(activeIdx === -1) return;
+        
+        const userVal = trClean(inputEl.value);
+        const correctVal = trClean(data[activeIdx].a);
+
+        if(userVal === correctVal) {
+            let cleanAns = data[activeIdx].a.replace(/\s/g, '').replace(/-/g, '').toUpperCase();
+            for(let j=0; j < cleanAns.length; j++) {
+                const box = document.getElementById(`box-${j}`);
+                box.innerText = cleanAns[j];
+                box.style.background = "#27ae60";
+                box.style.color = "white";
+                box.style.borderColor = "#27ae60";
+            }
+            const item = document.getElementById('q-' + activeIdx);
+            if(!item.classList.contains('solved')) {
+                item.classList.add('solved');
+                solvedCount++;
+            }
+            if(solvedCount === data.length) document.getElementById('final-msg').style.display = 'block';
+        } else {
+            alert("Yanlış cevap! İpucu: Harf sayısına ve doğru terimi yazdığınıza emin olun.");
+        }
+    }
+
+    init();
+
+    // Enter tuşu desteği
+    inputEl.addEventListener("keypress", function(event) {
+        if (event.key === "Enter") {
+            checkAnswer();
+        }
+    });
+</script>
+</body>
+              </html>
+  
